@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Silk Chasm viewer</title>
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <header>
+    <h1>Silk Chasm</h1>
+    <form id="search-form" autocomplete="off">
+      <input id="search" list="search-options" placeholder="Search an item or source, e.g. Raw shark" spellcheck="false">
+      <datalist id="search-options"></datalist>
+      <button type="submit">Show</button>
+    </form>
+    <div id="filters" aria-label="Show source kinds"></div>
+    <div class="toolbar">
+      <button type="button" id="tidy" title="Lay the board out again (T)" aria-keyshortcuts="T"><u>T</u>idy</button>
+      <button type="button" id="fit" title="Zoom to fit (F)" aria-keyshortcuts="F"><u>F</u>it</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="board"></div>
+    <aside id="details">
+      <p class="hint">Search for an item to start.</p>
+    </aside>
+  </main>
+
+  <footer>
+    <span id="status">Loading data…</span>
+    <span class="hint">Click: details · Double-click: expand or collapse · Delete: remove ·Drag: move · Right or middle drag: pan · Scroll: zoom · T: tidy · F: fit</span>
+    <span class="credit">Data: <a href="https://oldschool.runescape.wiki" target="_blank" rel="noopener">Old School RuneScape Wiki</a>, CC BY-NC-SA 3.0</span>
+  </footer>
+
+  <script src="vendor/cytoscape.min.js"></script>
+  <script src="viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Cached wiki responses (refetch with the scripts in silkchasm/)
+data/raw/
+
+# Logs and temp files
+*.log
+*.tmp
+.cache/
+
+# Claude Code local settings
+.claude/settings.local.json
