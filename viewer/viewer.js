@@ -6,22 +6,39 @@
 
 "use strict";
 
-const DATA_URL = new URLSearchParams(location.search).get("data") || "../data/fish_graph.json";
+// The full graph if it has been built, else the fish graph. ?data=<url> picks one.
+const DATA_URLS = new URLSearchParams(location.search).has("data")
+  ? [new URLSearchParams(location.search).get("data")]
+  : ["../data/all_graph.json", "../data/fish_graph.json"];
+// An item with more links than this on one side shows only the first ones,
+// so an item such as Coins (700 sources) does not flood the board.
+const MAX_PER_SIDE = 120;
 const WIKI = "https://oldschool.runescape.wiki";
 const COL_W = 270;
 const ROW_H = 64;
 const MAX_ROWS = 14;
 
+// The order here is also the order sources are listed in, and kept in when
+// an item has more than MAX_PER_SIDE.
 const KINDS = {
-  recipe:    { label: "Recipe",    color: "#2f855a" },
-  gathering: { label: "Gathering", color: "#0f766e" },
-  monster:   { label: "Monster",   color: "#c53030" },
-  reward:    { label: "Reward",    color: "#b7791f" },
-  shop:      { label: "Shop",      color: "#2b6cb0" },
-  thieving:  { label: "Thieving",  color: "#6b46c1" },
-  hunter:    { label: "Hunter",    color: "#8b5e34" },
-  sailing:   { label: "Sailing",   color: "#1e3a8a" },
+  recipe:         { label: "Recipe",     color: "#2f855a" },
+  gathering:      { label: "Gathering",  color: "#0f766e" },
+  farming:        { label: "Farming",    color: "#65a30d" },
+  hunter:         { label: "Hunter",     color: "#8b5e34" },
+  thieving:       { label: "Thieving",   color: "#6b46c1" },
+  training:       { label: "Training",   color: "#64748b" },
+  shop:           { label: "Shop",       color: "#2b6cb0" },
+  "drop table":   { label: "Drop table", color: "#be185d" },
+  reward:         { label: "Reward",     color: "#b7791f" },
+  monster:        { label: "Monster",    color: "#c53030" },
+  sailing:        { label: "Sailing",    color: "#1e3a8a" },
+  construction:   { label: "Construction", color: "#92400e" },
+  crafting:       { label: "Crafting",   color: "#a16207" },
+  firemaking:     { label: "Firemaking", color: "#ea580c" },
+  smithing:       { label: "Smithing",   color: "#475569" },
+  agility:        { label: "Agility",    color: "#0e7490" },
 };
+const KIND_ORDER = Object.keys(KINDS);
 const OTHER_KIND = { label: "Other", color: "#4a5568" };
 const kindInfo = (kind) => KINDS[kind] || { ...OTHER_KIND, label: kind };
 
@@ -30,12 +47,14 @@ const data = {
   sources: new Map(),    // id -> source
   producers: new Map(),  // item name -> source ids that output it
   consumers: new Map(),  // item name -> source ids that take it as input
+  rolls: new Map(),      // source id -> [{ table, rarity, ... }]: drop tables it rolls
   search: new Map(),     // lower-case search text -> { type, key }
 };
 
 const view = {
   rank: new Map(),       // node id -> column
   addedBy: new Map(),    // node id -> ids of the elements its expansion added
+  notes: [],             // messages from the last change, such as capped lists
   hiddenKinds: new Set(),
   focusId: null,
 };
@@ -102,23 +121,40 @@ function outputLabel(output) {
 // --- Loading ---------------------------------------------------------------
 
 async function loadData() {
-  let response;
-  try {
-    response = await fetch(DATA_URL);
-  } catch (error) {
-    throw new Error(
-      `Could not load ${DATA_URL}. Open this page through a local server ` +
-      `(run "py -m http.server" in the repo, then visit http://localhost:8000/viewer/).`
-    );
+  let response, url;
+  for (url of DATA_URLS) {
+    try {
+      response = await fetch(url);
+    } catch (error) {
+      throw new Error(
+        `Could not load ${url}. Open this page through a local server ` +
+        `(run "py -m http.server" in the repo, then visit http://localhost:8000/viewer/).`
+      );
+    }
+    if (response.ok) break;
   }
-  if (!response.ok) throw new Error(`Could not load ${DATA_URL}: HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`Could not load ${DATA_URLS.join(" or ")}: HTTP ${response.status}`);
+  setStatus(`Reading ${url}…`);
   const graph = await response.json();
+  data.scope = graph.scope;
 
   for (const item of graph.items) data.items.set(item.name, item);
   for (const source of graph.sources) {
     data.sources.set(source.id, source);
     for (const output of source.outputs) pushTo(data.producers, output.item, source.id);
     for (const input of source.inputs) pushTo(data.consumers, input.item, source.id);
+    for (const link of source.rolled_by || []) {
+      if (!data.rolls.has(link.source)) data.rolls.set(link.source, []);
+      data.rolls.get(link.source).push({ ...link, table: source.id });
+    }
+  }
+  // List each item's sources in KINDS order, so capping keeps the most useful.
+  const order = (id) => {
+    const index = KIND_ORDER.indexOf(data.sources.get(id).kind);
+    return index < 0 ? KIND_ORDER.length : index;
+  };
+  for (const list of [...data.producers.values(), ...data.consumers.values()]) {
+    list.sort((a, b) => order(a) - order(b) || a.localeCompare(b));
   }
 
   // Search: items first, then sources that are not recipes (a recipe shares
@@ -207,18 +243,25 @@ function linkOutputs(source, node, rank, onlyItem) {
   }
 }
 
+// Up to MAX_PER_SIDE of an item's sources, noting how many were left out.
+function capped(list, name, side) {
+  if (list.length <= MAX_PER_SIDE) return list;
+  view.notes.push(`${name}: showing ${MAX_PER_SIDE} of ${list.length} ${side}`);
+  return list.slice(0, MAX_PER_SIDE);
+}
+
 // Add how an item is obtained (left) and what it is used in (right).
 function expandItem(name) {
   const id = addItem(name, 0);
   const rank = view.rank.get(id);
-  for (const sourceId of data.producers.get(name) || []) {
+  for (const sourceId of capped(data.producers.get(name) || [], name, "sources")) {
     const source = data.sources.get(sourceId);
     const node = addSource(sourceId, rank - 1);
     const nodeRank = view.rank.get(node);
     linkOutputs(source, node, nodeRank + 1, name);
     linkInputs(source, node, nodeRank - 1);
   }
-  for (const sourceId of data.consumers.get(name) || []) {
+  for (const sourceId of capped(data.consumers.get(name) || [], name, "uses")) {
     const source = data.sources.get(sourceId);
     const node = addSource(sourceId, rank + 1);
     const nodeRank = view.rank.get(node);
@@ -228,19 +271,37 @@ function expandItem(name) {
   cy.getElementById(id).addClass("expanded");
 }
 
-// Add all of a source's inputs and outputs.
+// Add all of a source's inputs and outputs, and its drop table links: the
+// monsters that roll a table (left), and the tables a monster rolls (right).
 function expandSource(sourceId) {
   const node = addSource(sourceId, 0);
   const rank = view.rank.get(node);
   const source = data.sources.get(sourceId);
   linkInputs(source, node, rank - 1);
   linkOutputs(source, node, rank + 1);
+  const rollers = source.rolled_by || [];
+  if (rollers.length > MAX_PER_SIDE) {
+    view.notes.push(`${source.name}: showing ${MAX_PER_SIDE} of ${rollers.length} monsters that roll it`);
+  }
+  for (const link of rollers.slice(0, MAX_PER_SIDE)) {
+    const roller = addSource(link.source, rank - 1);
+    addEdge(roller, node, rollLabel(link), "roll");
+  }
+  for (const link of data.rolls.get(sourceId) || []) {
+    const table = addSource(link.table, rank + 1);
+    addEdge(node, table, rollLabel(link), "roll");
+  }
   cy.getElementById(node).addClass("expanded");
+}
+
+function rollLabel(link) {
+  return [link.rarity, link.rolls > 1 ? `${link.rolls} rolls` : ""].filter(Boolean).join(" · ");
 }
 
 // Expand a node on the board, remembering what the expansion added so that
 // collapsing it can take exactly that away again.
 function expand(node) {
+  view.notes = [];
   const before = new Set(cy.elements().map((e) => e.id()));
   if (node.data("type") === "item") expandItem(node.data("name"));
   else expandSource(node.data("sourceId"));
@@ -420,7 +481,9 @@ function refresh(options) {
   updateFilterCounts();
   const items = cy.nodes('[type = "item"]').not(".hidden").length;
   const sources = cy.nodes('[type = "source"]').not(".hidden").length;
-  setStatus(`${items} items · ${sources} sources on the board · ${data.items.size} items and ${data.sources.size} sources loaded`);
+  const notes = view.notes.length ? ` · ${view.notes.join(" · ")}` : "";
+  setStatus(`${items} items · ${sources} sources on the board · ${data.items.size} items and ${data.sources.size} sources loaded${notes}`);
+  view.notes = [];
 }
 
 function buildFilters() {
@@ -466,7 +529,7 @@ function nodeActions(nodeId, focusAttribute) {
     <div class="actions">
       <button type="button" data-toggle="${escapeHtml(nodeId)}">${expanded ? "Collapse" : "Expand here"}</button>
       ${isFocus ? "" : `<button type="button" ${focusAttribute}>Focus on this</button>`}
-      ${isFocus ? "" : `<button type="button" data-remove="${escapeHtml(nodeId)}" title="Remove from the board (Delete)">Remove</button>`}
+      ${isFocus ? "" : `<button type="button" data-remove="${escapeHtml(nodeId)}" title="Remove from the board (D or Delete)">Remove</button>`}
     </div>`;
 }
 
@@ -496,6 +559,29 @@ function renderItem(name) {
     <details><summary>Raw data</summary><pre>${escapeHtml(JSON.stringify(item, null, 1))}</pre></details>`;
 }
 
+function sourceLink(sourceId) {
+  const source = data.sources.get(sourceId);
+  return `<button class="link" data-source="${escapeHtml(sourceId)}">${escapeHtml(source ? sourceTitle(source) : sourceId)}</button>`;
+}
+
+// For a shared drop table: the monsters that roll it. For a monster: the
+// shared tables it rolls.
+function rollTables(source, sourceId) {
+  const row = (link, id) => `<tr><td>${sourceLink(id)}</td><td>${escapeHtml(link.rarity || "")}</td><td>${escapeHtml(link.rolls ?? "")}</td></tr>`;
+  let out = "";
+  const rollers = source.rolled_by || [];
+  if (rollers.length) {
+    out += `<h3>Rolled by ${rollers.length}</h3><table><tr><th>Source</th><th>Rarity</th><th>Rolls</th></tr>
+      ${rollers.map((link) => row(link, link.source)).join("")}</table>`;
+  }
+  const rolls = data.rolls.get(sourceId) || [];
+  if (rolls.length) {
+    out += `<h3>Also rolls</h3><table><tr><th>Drop table</th><th>Rarity</th><th>Rolls</th></tr>
+      ${rolls.map((link) => row(link, link.table)).join("")}</table>`;
+  }
+  return out;
+}
+
 function renderSource(sourceId) {
   const source = data.sources.get(sourceId);
   const info = kindInfo(source.kind);
@@ -521,7 +607,7 @@ function renderSource(sourceId) {
     ${source.inputs.length ? `<h3>Inputs</h3><table>
       <tr><th>Item</th><th>Qty</th></tr>
       ${rows(source.inputs, (i) => [itemLink(i.item), escapeHtml(i.quantity)])}</table>` : ""}
-    <h3>Outputs</h3><table>
+    ${!source.outputs.length ? "" : `<h3>Outputs</h3><table>
       <tr><th>Item</th><th>Qty</th>${hasRates ? "<th>Rarity</th><th>Rate</th>" : ""}${isShop ? "<th>Price</th><th>Stock</th>" : ""}</tr>
       ${rows(source.outputs, (o) => [
         itemLink(o.item),
@@ -531,7 +617,8 @@ function renderSource(sourceId) {
           o.rate != null ? escapeHtml(o.rate.toPrecision(3)) : (o.rarity ? '<span class="warn">no number</span>' : ""),
         ] : []),
         ...(isShop ? [escapeHtml(o.price != null ? `${o.price} ${o.currency || ""}` : (o.currency || "")), escapeHtml(o.stock ?? "")] : []),
-      ])}</table>
+      ])}</table>`}
+    ${rollTables(source, sourceId)}
     ${nodeActions(sourceNode(sourceId), `data-source="${escapeHtml(sourceId)}"`)}
     <details><summary>Raw data</summary><pre>${escapeHtml(JSON.stringify(source, null, 1))}</pre></details>`;
 }
@@ -660,6 +747,11 @@ function createBoard() {
         },
       },
       { selector: 'edge[role = "input"]', style: { "line-style": "dashed" } },
+      {
+        // A monster rolling a shared drop table.
+        selector: 'edge[role = "roll"]',
+        style: { "line-style": "dotted", "line-color": "#be185d", "target-arrow-color": "#be185d", "width": 2 },
+      },
     ],
   });
 
@@ -720,13 +812,14 @@ function wireControls() {
     else setStatus(`No item or source matches "${document.getElementById("search").value}".`);
   });
 
-  // Keyboard shortcuts: T = Tidy, F = Fit, Delete = remove the selected node.
+  // Keyboard shortcuts: T = Tidy, F = Fit, D / Delete / Backspace = remove
+  // the selected node.
   // Ignored while typing in a box.
   const SHORTCUTS = { t: "tidy", f: "fit" };
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target.closest("input, textarea, select, [contenteditable]")) return;
-    if (event.key === "Delete" || event.key === "Backspace") {
+    if (event.key === "Delete" || event.key === "Backspace" || event.key.toLowerCase() === "d") {
       event.preventDefault();
       removeNodes(cy.$("node:selected"));
       return;

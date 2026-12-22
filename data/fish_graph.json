@@ -2,6 +2,7 @@
  "scope": "fish",
  "built": "2026-12-22",
  "attribution": "Data from the Old School RuneScape Wiki (https://oldschool.runescape.wiki), CC BY-NC-SA 3.0",
+ "skipped_recipe_rows": 0,
  "items": [
   {
    "name": "Anchovies",
@@ -34,10 +35,6 @@
     "Anglerfish",
     "Anglerfish (Pete Kayer's Challenges)"
    ]
-  },
-  {
-   "name": "Barb-tailed kebbit",
-   "stub": true
   },
   {
    "name": "Bass",
@@ -152,10 +149,6 @@
    "pages": [
     "Bluegill"
    ]
-  },
-  {
-   "name": "Boat fishing spot (karambwan)",
-   "stub": true
   },
   {
    "name": "Bounty supply crate (anglerfish)",
@@ -551,10 +544,6 @@
   },
   {
    "name": "Fishing bait",
-   "stub": true
-  },
-  {
-   "name": "Fishing spot (karambwan)",
    "stub": true
   },
   {
@@ -1943,37 +1932,6 @@
  "sources": [
   {
    "kind": "gathering",
-   "name": "Barb-tailed kebbit",
-   "page": "Barb-tailed kebbit",
-   "skills": [
-    {
-     "skill": "Hunter",
-     "level": 33,
-     "xp": 134.4,
-     "xp_text": "134.4"
-    }
-   ],
-   "members": null,
-   "ticks": null,
-   "facilities": [],
-   "tools": "Deadfall",
-   "inputs": [
-    {
-     "item": "Raw rainbow fish",
-     "quantity": 1
-    }
-   ],
-   "outputs": [
-    {
-     "item": "Barb-tailed kebbit",
-     "quantity_min": 1,
-     "quantity_max": 1
-    }
-   ],
-   "id": "gathering:Barb-tailed kebbit"
-  },
-  {
-   "kind": "gathering",
    "name": "Big bass",
    "page": "Big bass",
    "skills": [
@@ -2328,6 +2286,18 @@
      "rare_drop_table": false
     }
    ],
+   "skills": [
+    {
+     "skill": "Fishing",
+     "level": 65,
+     "xp": 50,
+     "xp_text": "50"
+    }
+   ],
+   "members": null,
+   "ticks": null,
+   "facilities": [],
+   "tools": "Karambwan vessel",
    "id": "gathering:Boat fishing spot (karambwan)"
   },
   {
@@ -2483,62 +2453,6 @@
     }
    ],
    "id": "gathering:Bubbles"
-  },
-  {
-   "kind": "gathering",
-   "name": "Catfish",
-   "page": "Catfish",
-   "skills": [
-    {
-     "skill": "Prayer",
-     "level": 1,
-     "xp": 16,
-     "xp_text": "16"
-    }
-   ],
-   "members": null,
-   "ticks": null,
-   "facilities": [
-    "Mysterious altar"
-   ],
-   "tools": "",
-   "inputs": [],
-   "outputs": [
-    {
-     "item": "Catfish",
-     "quantity_min": 1,
-     "quantity_max": 1
-    }
-   ],
-   "id": "gathering:Catfish"
-  },
-  {
-   "kind": "gathering",
-   "name": "Cavefish",
-   "page": "Cavefish",
-   "skills": [
-    {
-     "skill": "Prayer",
-     "level": 1,
-     "xp": 7,
-     "xp_text": "7"
-    }
-   ],
-   "members": null,
-   "ticks": null,
-   "facilities": [
-    "Mysterious altar"
-   ],
-   "tools": "",
-   "inputs": [],
-   "outputs": [
-    {
-     "item": "Cavefish",
-     "quantity_min": 1,
-     "quantity_max": 1
-    }
-   ],
-   "id": "gathering:Cavefish"
   },
   {
    "kind": "gathering",
@@ -3143,37 +3057,6 @@
     }
    ],
    "id": "gathering:Fishing Spot (The Gauntlet)"
-  },
-  {
-   "kind": "gathering",
-   "name": "Fishing spot",
-   "page": "Fishing spot (karambwan)",
-   "skills": [
-    {
-     "skill": "Fishing",
-     "level": 65,
-     "xp": 50,
-     "xp_text": "50"
-    }
-   ],
-   "members": null,
-   "ticks": null,
-   "facilities": [],
-   "tools": "Karambwan vessel",
-   "inputs": [
-    {
-     "item": "Raw karambwanji",
-     "quantity": 1
-    }
-   ],
-   "outputs": [
-    {
-     "item": "Fishing spot (karambwan)",
-     "quantity_min": 1,
-     "quantity_max": 1
-    }
-   ],
-   "id": "gathering:Fishing spot"
   },
   {
    "kind": "gathering",
@@ -3855,6 +3738,18 @@
      "rare_drop_table": false
     }
    ],
+   "skills": [
+    {
+     "skill": "Fishing",
+     "level": 65,
+     "xp": 50,
+     "xp_text": "50"
+    }
+   ],
+   "members": null,
+   "ticks": null,
+   "facilities": [],
+   "tools": "Karambwan vessel",
    "id": "gathering:Fishing spot (karambwan)"
   },
   {
@@ -4101,37 +3996,6 @@
   },
   {
    "kind": "gathering",
-   "name": "Fishing spot",
-   "page": "Boat fishing spot (karambwan)",
-   "skills": [
-    {
-     "skill": "Fishing",
-     "level": 65,
-     "xp": 50,
-     "xp_text": "50"
-    }
-   ],
-   "members": null,
-   "ticks": null,
-   "facilities": [],
-   "tools": "Karambwan vessel",
-   "inputs": [
-    {
-     "item": "Raw karambwanji",
-     "quantity": 1
-    }
-   ],
-   "outputs": [
-    {
-     "item": "Boat fishing spot (karambwan)",
-     "quantity_min": 1,
-     "quantity_max": 1
-    }
-   ],
-   "id": "gathering:Fishing spot~2"
-  },
-  {
-   "kind": "gathering",
    "name": "Fishlike thing",
    "page": "Fishlike thing",
    "skills": [
@@ -4360,34 +4224,6 @@
     }
    ],
    "id": "gathering:Greater siren"
-  },
-  {
-   "kind": "gathering",
-   "name": "Guppy",
-   "page": "Guppy",
-   "skills": [
-    {
-     "skill": "Prayer",
-     "level": 1,
-     "xp": 4,
-     "xp_text": "4"
-    }
-   ],
-   "members": null,
-   "ticks": null,
-   "facilities": [
-    "Mysterious altar"
-   ],
-   "tools": "",
-   "inputs": [],
-   "outputs": [
-    {
-     "item": "Guppy",
-     "quantity_min": 1,
-     "quantity_max": 1
-    }
-   ],
-   "id": "gathering:Guppy"
   },
   {
    "kind": "gathering",
@@ -6246,7 +6082,7 @@
    "inputs": [],
    "outputs": [
     {
-     "item": "Raw shrimps (Tutorial Island)",
+     "item": "Raw shrimps",
      "quantity_min": 1,
      "quantity_max": 1
     }
@@ -6923,34 +6759,6 @@
     }
    ],
    "id": "gathering:Shimmering shoal"
-  },
-  {
-   "kind": "gathering",
-   "name": "Tetra",
-   "page": "Tetra",
-   "skills": [
-    {
-     "skill": "Prayer",
-     "level": 1,
-     "xp": 10,
-     "xp_text": "10"
-    }
-   ],
-   "members": null,
-   "ticks": null,
-   "facilities": [
-    "Mysterious altar"
-   ],
-   "tools": "",
-   "inputs": [],
-   "outputs": [
-    {
-     "item": "Tetra",
-     "quantity_min": 1,
-     "quantity_max": 1
-    }
-   ],
-   "id": "gathering:Tetra"
   },
   {
    "kind": "gathering",
@@ -26878,6 +26686,114 @@
     }
    ],
    "id": "thieving:H.A.M. Member"
+  },
+  {
+   "kind": "training",
+   "name": "Prayer: Catfish (Mysterious altar)",
+   "page": "Catfish",
+   "skills": [
+    {
+     "skill": "Prayer",
+     "level": 1,
+     "xp": 16,
+     "xp_text": "16"
+    }
+   ],
+   "members": null,
+   "ticks": null,
+   "facilities": [
+    "Mysterious altar"
+   ],
+   "tools": "",
+   "inputs": [
+    {
+     "item": "Catfish",
+     "quantity": 1
+    }
+   ],
+   "outputs": [],
+   "id": "training:Prayer: Catfish (Mysterious altar)"
+  },
+  {
+   "kind": "training",
+   "name": "Prayer: Cavefish (Mysterious altar)",
+   "page": "Cavefish",
+   "skills": [
+    {
+     "skill": "Prayer",
+     "level": 1,
+     "xp": 7,
+     "xp_text": "7"
+    }
+   ],
+   "members": null,
+   "ticks": null,
+   "facilities": [
+    "Mysterious altar"
+   ],
+   "tools": "",
+   "inputs": [
+    {
+     "item": "Cavefish",
+     "quantity": 1
+    }
+   ],
+   "outputs": [],
+   "id": "training:Prayer: Cavefish (Mysterious altar)"
+  },
+  {
+   "kind": "training",
+   "name": "Prayer: Guppy (Mysterious altar)",
+   "page": "Guppy",
+   "skills": [
+    {
+     "skill": "Prayer",
+     "level": 1,
+     "xp": 4,
+     "xp_text": "4"
+    }
+   ],
+   "members": null,
+   "ticks": null,
+   "facilities": [
+    "Mysterious altar"
+   ],
+   "tools": "",
+   "inputs": [
+    {
+     "item": "Guppy",
+     "quantity": 1
+    }
+   ],
+   "outputs": [],
+   "id": "training:Prayer: Guppy (Mysterious altar)"
+  },
+  {
+   "kind": "training",
+   "name": "Prayer: Tetra (Mysterious altar)",
+   "page": "Tetra",
+   "skills": [
+    {
+     "skill": "Prayer",
+     "level": 1,
+     "xp": 10,
+     "xp_text": "10"
+    }
+   ],
+   "members": null,
+   "ticks": null,
+   "facilities": [
+    "Mysterious altar"
+   ],
+   "tools": "",
+   "inputs": [
+    {
+     "item": "Tetra",
+     "quantity": 1
+    }
+   ],
+   "outputs": [],
+   "id": "training:Prayer: Tetra (Mysterious altar)"
   }
  ]
 }

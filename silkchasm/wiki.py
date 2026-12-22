@@ -6,6 +6,7 @@ fetch reads from the cache instead of the wiki. Delete a file to refetch it.
 
 import hashlib
 import json
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -56,27 +57,34 @@ def lua_string(value: str) -> str:
 
 
 def bucket_query(bucket: str, fields: list[str], field: str, values: list[str]) -> list[dict]:
-    """Return every row of bucket where field equals any of values.
-
-    Pages through the results PAGE_SIZE rows at a time.
-    """
-    select = ",".join(lua_string(f) for f in fields)
+    """Return every row of bucket where field equals any of values."""
     if len(values) == 1:
         where = f"{lua_string(field)},{lua_string(values[0])}"
     else:
         where = "bucket.Or(" + ",".join(
             "{" + lua_string(field) + "," + lua_string(v) + "}" for v in values
         ) + ")"
+    return _paged(bucket, fields, f".where({where})", cache_kind=bucket)
 
+
+def bucket_all(bucket: str, fields: list[str]) -> list[dict]:
+    """Return every row of bucket. Cached under data/raw/all/<bucket>/,
+    apart from the per-scope queries."""
+    return _paged(bucket, fields, "", cache_kind=f"all/{bucket}")
+
+
+def _paged(bucket: str, fields: list[str], where: str, cache_kind: str) -> list[dict]:
+    """Run a bucket query PAGE_SIZE rows at a time and join the pages."""
+    select = ",".join(lua_string(f) for f in fields)
     rows: list[dict] = []
     offset = 0
     while True:
         query = (
-            f"bucket({lua_string(bucket)}).select({select}).where({where})"
+            f"bucket({lua_string(bucket)}).select({select}){where}"
             f".limit({PAGE_SIZE}).offset({offset}).run()"
         )
         response = _cached(
-            bucket,
+            cache_kind,
             query,
             lambda: _get({"action": "bucket", "format": "json", "query": query}),
         )
@@ -87,6 +95,42 @@ def bucket_query(bucket: str, fields: list[str], field: str, values: list[str]) 
         if len(page) < PAGE_SIZE:
             return rows
         offset += PAGE_SIZE
+
+
+def page_wikitext(title: str) -> str:
+    """Return a page's wikitext, cached under data/raw/all/pages/."""
+    params = {
+        "action": "query", "format": "json", "prop": "revisions",
+        "rvprop": "content", "rvslots": "main", "titles": title,
+    }
+    key = json.dumps(params, sort_keys=True)
+    response = _cached("all/pages", key, lambda: _get(params))
+    page = next(iter(response["query"]["pages"].values()))
+    if "revisions" not in page:
+        raise RuntimeError(f"Wiki page not found: {title}")
+    return page["revisions"][0]["slots"]["main"]["*"]
+
+
+def section_wikitext(title: str) -> str:
+    """Return a page's wikitext, following a redirect. A redirect to a section
+    ('#REDIRECT [[Drop table#Herb drop table]]') returns only that section:
+    from its heading to the next heading of the same or a higher level."""
+    text = page_wikitext(title)
+    match = re.match(r"\s*#REDIRECT\s*\[\[([^\]#|]+)(?:#([^\]|]+))?", text, re.IGNORECASE)
+    if not match:
+        return text
+    target, section = match.group(1).strip(), match.group(2)
+    text = page_wikitext(target)
+    if not section:
+        return text
+    heading = re.search(
+        r"^(=+)\s*" + re.escape(section.strip()) + r"\s*\1\s*$", text, re.MULTILINE,
+    )
+    if not heading:
+        raise RuntimeError(f"Section {section!r} not found on {target!r}")
+    level = len(heading.group(1))
+    end = re.search(r"^={1,%d}[^=].*?=+\s*$" % level, text[heading.end():], re.MULTILINE)
+    return text[heading.end():heading.end() + end.start()] if end else text[heading.end():]
 
 
 def category_members(category: str) -> list[str]:

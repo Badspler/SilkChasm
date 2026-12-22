@@ -6,15 +6,17 @@ The OSRS web of everything.
 
 Needs Python 3. Run these from the repo root.
 
-1. Download the wiki data (cached in `data/raw/`, so later runs are instant):
+1. Download the wiki data (about 30 requests, under a minute; cached in `data/raw/all/`, so later runs are instant):
 
-       py -m silkchasm.fetch_fish
+       py -m silkchasm.fetch_all
 
-2. Build the graph into `data/fish_graph.json`:
+2. Build the graph into `data/all_graph.json`:
 
-       py -m silkchasm.build_graph fish
+       py -m silkchasm.build_graph all
 
-3. Serve the repo and open the viewer at http://localhost:8000/viewer/:
+   For the smaller fish-only graph, run `py -m silkchasm.fetch_fish` and `py -m silkchasm.build_graph fish` instead.
+
+3. Serve the repo and open the viewer at http://localhost:8000/viewer/. It loads the full graph if it exists, else the fish graph; `?data=../data/fish_graph.json` picks one.
 
        py -m http.server
 

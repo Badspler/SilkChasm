@@ -121,10 +121,73 @@ Known issues:
 - **No bosses are flagged yet.** Bosses appear as `monster` sources.
 - **Recipes such as Enchanted lyre(i) appear several times**, once per input variant.
 
+## Whole-bucket sizes
+
+Counted on 22 December 2026 by paging through `page_name` only, 5,000 rows a request:
+
+| Bucket | Rows | Requests |
+|---|---|---|
+| `dropsline` | 40,109 | 9 |
+| `infobox_item` | 17,140 | 4 |
+| `infobox_scenery` | 14,525 | 3 |
+| `recipe` | 8,089 | 2 |
+| `storeline` | 6,409 | 2 |
+| `infobox_monster` | 3,377 | 1 |
+| `drop_table_sources` | 778 | 1 |
+| `infobox_shop` | 524 | 1 |
+
+Downloading every bucket the graph needs takes about 25 requests.
+
+### `Mine` and `Logs` are not gathering data
+
+Both are empty or unrelated: `Mine` has 0 rows, and `Logs` is the wiki's Lua module error log. Mining and woodcutting are in `recipe` as `skill info` rows instead, like fishing.
+
+### `skill info` rows are not all gathering
+
+`recipe` rows per skill (`skill info` / `recipe`):
+
+| Skill | skill info | recipe |
+|---|---|---|
+| Agility | 550 | 1 |
+| Prayer | 460 | 32 |
+| Thieving | 335 | 0 |
+| Firemaking | 216 | 32 |
+| Woodcutting | 123 | 27 |
+| Hunter | 121 | 5 |
+| Mining | 120 | 2 |
+| Slayer | 22 | 13 |
+| Farming | 21 | 138 |
+| Runecraft | 16 | 196 |
+| Construction | 10 | 961 |
+
+`build_graph` currently treats every `skill info` row as producing its page's item. That holds for Fishing, Mining, Woodcutting and probably Hunter. It is wrong for skills that **use up** the item: a Prayer row on a bones page means burying the bones, and a Firemaking row on a logs page means burning them. Agility rows are courses, and Thieving rows are on NPC and stall pages (their loot is in `dropsline` as drop type `thieving`). The full build must decide the direction per skill.
+
+### Shared drop tables
+
+`drop_table_sources` (`table_name`, `quantity`, `rolls`, `rarity`, `drop_type`, ...) links monsters to shared tables such as the rare drop table and herb drop table. The tables' items are listed once, on the table's own page, so a monster's full loot needs both buckets.
+
+## Full graph
+
+`py -m silkchasm.fetch_all` downloads the buckets above whole, plus the shared drop table pages, into `data/raw/all/`. `py -m silkchasm.build_graph all` writes `data/all_graph.json` (13 MB, without indentation). Built 22 December 2026: 13,835 items (1,317 stubs) and 10,084 sources.
+
+How the build reads the data:
+
+- **Gathering is mostly in `dropsline`.** Rocks, trees, fishing spots and farming patches are drop sources with drop types `mining`, `woodcutting`, `fishing` and `farming` ("Yew tree" drops Yew logs, Always).
+- **`skill info` rows**, by the first skill they list:
+  - Fishing, Mining, Woodcutting, Hunter, on an item page: the action yields that item. If a drop source has the row's name (the Runite ore page's row is named "Runite rocks"), the row's level, tools and bait go onto that source; otherwise it becomes a `gathering` source of its own (most fishing).
+  - Prayer, Firemaking, on an item page: a `training` source that uses the item up (burying bones, burning logs). The place goes in the name, since one item can be trained several ways.
+  - Not on an item page (trees, rocks, NPCs): the level and tools go onto the drop source of that name, unless it is a combat source.
+  - Anything else (Agility obstacles, quest objects) is skipped: 204 rows.
+- **Drop sources are keyed by name and drop type**, since one NPC page can hold combat drops and pickpocket loot.
+- **Shared drop tables** (Gem, Herb, Rare, Useful herb, Combat herb) are not in `dropsline`: their entries use `bucket=No`. Their contents come from the `{{DropsLine}}` templates on their pages. The three herb tables are redirects to sections of the `Drop table` page. Each becomes a `drop table` source whose `rolled_by` lists the monsters (from `drop_table_sources`) and tables that roll it.
+- **Images**: monsters from `infobox_monster`, rocks, trees and chests from `infobox_scenery`. Shops have no image in the data.
+
+The most-linked items: Coins (708 sources, 233 uses), Bones (519 sources), the uncut gems (about 500 sources each), and planks (156 uses for oak). The viewer shows at most 120 sources or uses per side.
+
 ## Still unknown
 
-- Row counts for each whole bucket.
-- What the `Mine` and `Logs` buckets hold.
+- Whether shops can be given images (`infobox_shop` has none).
+- How to mark bosses (no field for it).
 
 ## Fallback: oldschoolbot
 
